@@ -38,8 +38,6 @@ spec:
             - postgres
             - -c
             - password_encryption=scram-sha-256
-            - -c
-            - log_min_duration_statement=1000
           ports:
             - name: postgres
               containerPort: 5432
@@ -64,8 +62,8 @@ spec:
                 - -d
                 - postgres
             periodSeconds: 5
-            timeoutSeconds: 3
-            failureThreshold: 30
+            timeoutSeconds: 5
+            failureThreshold: 60
           readinessProbe:
             exec:
               command:
@@ -75,14 +73,14 @@ spec:
                 - -d
                 - postgres
             periodSeconds: 10
-            timeoutSeconds: 3
+            timeoutSeconds: 5
             failureThreshold: 3
           livenessProbe:
             tcpSocket:
               port: postgres
-            periodSeconds: 20
-            timeoutSeconds: 3
-            failureThreshold: 3
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
           resources:
             {{- toYaml .Values.postgres.resources | nindent 12 }}
           securityContext:
@@ -195,8 +193,8 @@ spec:
                 - -ec
                 - REDISCLI_AUTH="$(cat /run/secrets/redis_password)" redis-cli ping | grep -q PONG
             periodSeconds: 5
-            timeoutSeconds: 3
-            failureThreshold: 30
+            timeoutSeconds: 5
+            failureThreshold: 60
           readinessProbe:
             exec:
               command:
@@ -204,14 +202,14 @@ spec:
                 - -ec
                 - REDISCLI_AUTH="$(cat /run/secrets/redis_password)" redis-cli ping | grep -q PONG
             periodSeconds: 10
-            timeoutSeconds: 3
+            timeoutSeconds: 5
             failureThreshold: 3
           livenessProbe:
             tcpSocket:
               port: redis
-            periodSeconds: 20
-            timeoutSeconds: 3
-            failureThreshold: 3
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
           resources:
             {{- toYaml .Values.redis.resources | nindent 12 }}
           securityContext:

@@ -55,8 +55,6 @@ services:
       - postgres
       - -c
       - password_encryption=scram-sha-256
-      - -c
-      - log_min_duration_statement=1000
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ./infra/postgres/initdb:/docker-entrypoint-initdb.d:ro
