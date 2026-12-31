@@ -49,6 +49,7 @@ metadata:
     app.kubernetes.io/component: {{ .name }}
 spec:
   minAvailable: {{ $.Values.podDisruptionBudget.minAvailable }}
+  unhealthyPodEvictionPolicy: AlwaysAllow
   selector:
     matchLabels:
       {{- include "microshop.selectorLabels" (dict "Release" $.Release "component" .name) | nindent 6 }}

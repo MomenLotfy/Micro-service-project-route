@@ -5,6 +5,8 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: {{ .name }}
+  annotations:
+    ignore-check.kube-linter.io/env-var-secret: "Secret values are mounted as files; environment variables contain only file paths and requirement flags."
   labels:
     {{- include "microshop.labels" $ | nindent 4 }}
     app.kubernetes.io/component: {{ .name }}
@@ -35,6 +37,15 @@ spec:
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    {{- include "microshop.selectorLabels" (dict "Release" $.Release "component" .name) | nindent 20 }}
+                topologyKey: kubernetes.io/hostname
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
