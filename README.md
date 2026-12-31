@@ -111,6 +111,7 @@ Needs Node 20+, PostgreSQL 14+ binaries and `redis-server` on the PATH (run as a
 - [Full platform documentation](docs/DOCUMENTATION.md)
 - [Operations runbook](docs/RUNBOOK.md)
 - [Acceptance evidence](docs/EVIDENCE.md)
+- [TLS and monitoring](docs/MONITORING_AND_TLS.md)
 
 ## Project layout
 
