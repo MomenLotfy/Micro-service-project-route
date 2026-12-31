@@ -92,6 +92,7 @@ password files in screenshots.
 | Horizontal Pod Autoscaler | Implemented for five stateless services; metrics verified |
 | TLS on Ingress and registry | Local CA certificate issued for `microshop.local`; HTTPS health verified with CA validation, HTTP returns 308, and GHCR is HTTPS. Production still requires a publicly trusted certificate |
 | Prometheus/Grafana monitoring | Lightweight Prometheus, Grafana, blackbox exporter, and kube-state-metrics operated locally; all four Prometheus targets were up, gateway probe_success was 1, five alert rules loaded, and the Microshop Overview dashboard was provisioned |
+| SRE load and resilience drills | k6 completed 664 requests with 0% failures, p95 996 ms, and gateway HPA scaling from 2 to 4 replicas; pod deletion and rolling restart caused no failed health checks; forward rollout and rollback each completed in 81 seconds |
 
 ## 3. Screenshot and log checklist
 
@@ -99,7 +100,7 @@ Capture these without secret values:
 
 1. `docker compose ps` showing healthy containers and only gateway published.
 2. `GET /api/health` showing `status: ok` and every service `up`.
-3. GitHub Actions CI run `53022589518` showing all jobs successful.
+3. GitHub Actions CI run `53047973432` showing all jobs successful.
 4. GitHub Actions deploy run `53045677449` showing
    `MICROSHOP_KIND_DEPLOY_OK`.
 5. GHCR package pages showing Private visibility and SHA tags.
