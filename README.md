@@ -105,6 +105,13 @@ Needs Node 20+, PostgreSQL 14+ binaries and `redis-server` on the PATH (run as a
 | POST | `/api/notifications/:id/read`, `/api/notifications/read-all` | user |
 | GET | `/api/health` | public |
 
+
+## Documentation and evidence
+
+- [Full platform documentation](docs/DOCUMENTATION.md)
+- [Operations runbook](docs/RUNBOOK.md)
+- [Acceptance evidence](docs/EVIDENCE.md)
+
 ## Project layout
 
 ```
