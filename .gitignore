@@ -24,3 +24,6 @@ kubeconfig
 
 # Operating-system files
 .DS_Store
+
+# Database backups
+backups/
