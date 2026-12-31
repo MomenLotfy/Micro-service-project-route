@@ -57,7 +57,7 @@ secrets=(
 )
 
 mkdir -p "$output_dir"
-chmod 700 "$output_dir"
+chmod 750 "$output_dir"
 
 existing=()
 for item in "${secrets[@]}"; do
@@ -73,7 +73,7 @@ if [ "${#existing[@]}" -gt 0 ] && [ "$force" -ne 1 ]; then
   exit 1
 fi
 
-umask 077
+umask 027
 tmp_dir="$(mktemp -d "$output_dir/.tmp.XXXXXX")"
 trap 'rm -rf "$tmp_dir"' EXIT
 
@@ -81,15 +81,15 @@ for item in "${secrets[@]}"; do
   name="${item%%:*}"
   bytes="${item##*:}"
   openssl rand -hex "$bytes" > "$tmp_dir/$name"
-  chmod 600 "$tmp_dir/$name"
+  chmod 640 "$tmp_dir/$name"
 done
 
 for item in "${secrets[@]}"; do
   name="${item%%:*}"
   mv "$tmp_dir/$name" "$output_dir/$name"
-  chmod 600 "$output_dir/$name"
+  chmod 640 "$output_dir/$name"
 done
 
-chmod 700 "$output_dir"
+chmod 750 "$output_dir"
 echo "Generated ${#secrets[@]} secret files in $output_dir (values not printed)."
 echo "Keep this directory out of Git and back it up through your secret manager."

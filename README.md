@@ -33,11 +33,27 @@ Events on the `events` stream: `user.registered`, `order.created`, `order.cancel
 
 ```bash
 ./scripts/generate-secrets.sh
-docker compose up --build
+SECRET_GID="$(id -g)" docker compose up --build -d
 ```
 Open **http://localhost:8080**. The admin email is `admin@shop.local` by default; the generated password is stored in `.secrets/admin_password`.
 
-Only the gateway is exposed. Integration tests run from the internal test-runner profile; do not publish Postgres or Redis ports to run them.
+The generated secret directory is group-readable (`750`/`640`) so the
+non-root Postgres and Redis users can read their mounted secret files through
+the supplementary `SECRET_GID` group. Keep that group limited to your own
+account.
+
+Only the gateway is exposed, bound to `127.0.0.1:8080` by default. Postgres,
+Redis, and the internal services stay on internal Docker networks.
+
+Verify the running stack and run the integration suite from the internal
+test-runner profile:
+
+```bash
+./scripts/verify-compose.sh
+docker compose --profile test run --rm test-runner
+```
+
+Do not publish Postgres or Redis ports to run the tests.
 
 ## Run without Docker
 
@@ -77,7 +93,7 @@ Needs Node 20+, PostgreSQL 14+ binaries and `redis-server` on the PATH (run as a
 ## Project layout
 
 ```
-docker-compose.yml   infra/postgres/init.sql   .secrets/ (generated; ignored)
+docker-compose.yml   infra/ (Postgres/Redis)   .secrets/ (generated; ignored)
 frontend/            index.html · app.js · styles.css (vanilla JS, no build step)
 services/<name>/     package.json · Dockerfile · src/index.js · src/lib/ (copied from shared/)
 shared/lib/          log · db · redis (cache + events) · http (app, auth, errors)

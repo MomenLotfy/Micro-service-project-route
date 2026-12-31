@@ -13,6 +13,16 @@ cd "$ROOT/tests"
 export GATEWAY_URL="${GATEWAY_URL:-http://localhost:8080}"
 export ADMIN_EMAIL="${ADMIN_EMAIL:-admin@shop.local}"
 
+if [ -z "${REDIS_URL:-}" ] && [ -n "${REDIS_PASSWORD_FILE:-}" ] && [ -r "$REDIS_PASSWORD_FILE" ]; then
+  export REDIS_URL="redis://:$(cat "$REDIS_PASSWORD_FILE")@${REDIS_HOST:-localhost}:${REDIS_PORT:-6379}"
+fi
+if [ -z "${DATABASE_BASE_URL:-}" ] && [ -n "${POSTGRES_ADMIN_PASSWORD_FILE:-}" ] && [ -r "$POSTGRES_ADMIN_PASSWORD_FILE" ]; then
+  export DATABASE_BASE_URL="postgres://postgres:$(cat "$POSTGRES_ADMIN_PASSWORD_FILE")@${POSTGRES_HOST:-localhost}:${POSTGRES_PORT:-5432}"
+fi
+if [ -z "${ADMIN_PASSWORD:-}" ] && [ -n "${ADMIN_PASSWORD_FILE:-}" ] && [ -r "$ADMIN_PASSWORD_FILE" ]; then
+  export ADMIN_PASSWORD="$(cat "$ADMIN_PASSWORD_FILE")"
+fi
+
 if [ -z "${REDIS_URL:-}" ] && [ -r "$ROOT/.secrets/redis_password" ]; then
   export REDIS_URL="redis://:$(cat "$ROOT/.secrets/redis_password")@localhost:6379"
 fi
