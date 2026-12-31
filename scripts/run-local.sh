@@ -10,6 +10,19 @@ RUN=${RUN_DIR:-$ROOT/.local-run}
 PG_PORT=${PG_PORT:-5433}
 REDIS_PORT=${REDIS_PORT:-6380}
 GATEWAY_PORT=${GATEWAY_PORT:-8080}
+
+read_secret() {
+  local name="$1" file=".secrets/$2"
+  if [ -z "${!name:-}" ] && [ -r "$file" ]; then
+    export "$name=$(cat "$file")"
+  fi
+}
+read_secret JWT_SECRET jwt_secret
+read_secret INTERNAL_TOKEN internal_token
+read_secret ADMIN_PASSWORD admin_password
+: "${JWT_SECRET:?Run ./scripts/generate-secrets.sh or export JWT_SECRET}"
+: "${INTERNAL_TOKEN:?Run ./scripts/generate-secrets.sh or export INTERNAL_TOKEN}"
+: "${ADMIN_PASSWORD:?Run ./scripts/generate-secrets.sh or export ADMIN_PASSWORD}"
 mkdir -p "$RUN/logs"
 
 PG_BIN=$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1 || true)
@@ -39,9 +52,7 @@ redis-server --port "$REDIS_PORT" --save "" --appendonly no --daemonize yes --lo
 
 # --- Services ---
 export REDIS_URL="redis://127.0.0.1:$REDIS_PORT"
-export JWT_SECRET=${JWT_SECRET:-local-dev-jwt-secret}
-export INTERNAL_TOKEN=${INTERNAL_TOKEN:-local-dev-internal-token}
-export ADMIN_EMAIL=${ADMIN_EMAIL:-admin@shop.local} ADMIN_PASSWORD=${ADMIN_PASSWORD:-admin123}
+export ADMIN_EMAIL=${ADMIN_EMAIL:-admin@shop.local}
 PG="postgres://app@127.0.0.1:$PG_PORT"
 
 for d in services/*/ tests/; do [ -d "$d/node_modules" ] || (cd "$d" && npm install --silent --no-audit --no-fund); done
@@ -71,7 +82,8 @@ done
 
 if [ "${1:-}" = "--test" ]; then
   (cd tests && GATEWAY_URL="http://127.0.0.1:$GATEWAY_PORT" REDIS_URL="$REDIS_URL" \
-     DATABASE_BASE_URL="$PG" node --test --test-concurrency=1 e2e.test.js)
+     DATABASE_BASE_URL="$PG" ADMIN_EMAIL="$ADMIN_EMAIL" \
+     ADMIN_PASSWORD="$ADMIN_PASSWORD" node --test --test-concurrency=1 e2e.test.js)
   exit $?
 fi
 wait

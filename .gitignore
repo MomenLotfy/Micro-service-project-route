@@ -1,0 +1,26 @@
+# Local configuration and generated secrets
+.env
+.env.*
+!.env.example
+.secrets/
+
+# Dependencies and runtime state
+node_modules/
+.local-run/
+coverage/
+*.log
+
+# Test and browser artifacts
+test-results/
+playwright-report/
+
+# Credentials and local cluster access
+kubeconfig
+*.kubeconfig
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Operating-system files
+.DS_Store

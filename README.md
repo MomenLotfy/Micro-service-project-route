@@ -32,17 +32,12 @@ Events on the `events` stream: `user.registered`, `order.created`, `order.cancel
 ## Run with Docker (recommended)
 
 ```bash
-cp .env.example .env        # change secrets for anything non-local
+./scripts/generate-secrets.sh
 docker compose up --build
 ```
-Open **http://localhost:8080**. Admin demo account: `admin@shop.local` / `admin123`.
+Open **http://localhost:8080**. The admin email is `admin@shop.local` by default; the generated password is stored in `.secrets/admin_password`.
 
-Only the gateway is exposed. To run the tests against the compose stack, also expose Postgres/Redis
-(e.g. a `docker-compose.override.yml` mapping `5432:5432` and `6379:6379`) then:
-
-```bash
-./scripts/test.sh
-```
+Only the gateway is exposed. Integration tests run from the internal test-runner profile; do not publish Postgres or Redis ports to run them.
 
 ## Run without Docker
 
@@ -82,11 +77,11 @@ Needs Node 20+, PostgreSQL 14+ binaries and `redis-server` on the PATH (run as a
 ## Project layout
 
 ```
-docker-compose.yml   infra/postgres/init.sql   .env.example
+docker-compose.yml   infra/postgres/init.sql   .secrets/ (generated; ignored)
 frontend/            index.html · app.js · styles.css (vanilla JS, no build step)
 services/<name>/     package.json · Dockerfile · src/index.js · src/lib/ (copied from shared/)
 shared/lib/          log · db · redis (cache + events) · http (app, auth, errors)
-scripts/             run-local.sh · test.sh · sync-shared.sh
+scripts/             generate-secrets.sh · run-local.sh · test.sh · sync-shared.sh
 tests/               e2e.test.js · ui.test.js
 ```
 

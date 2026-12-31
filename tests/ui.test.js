@@ -6,6 +6,10 @@ const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 
 const GW = process.env.GATEWAY_URL || 'http://localhost:8080';
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@shop.local';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+if (!ADMIN_PASSWORD) throw new Error('ADMIN_PASSWORD is required for UI tests');
+const TEST_PASSWORD = `Ui-${Date.now()}-${Math.random().toString(16).slice(2)}!`;
 const SHOTS = process.env.SCREENSHOT_DIR;
 let browser;
 let page;
@@ -35,7 +39,7 @@ test('customer journey: register → shop → order → notifications → cancel
   const email = `ui-${Date.now()}@test.local`;
   await page.fill('input[name=name]', 'Menna UI');
   await page.fill('input[name=email]', email);
-  await page.fill('input[name=password]', 'secret123');
+  await page.fill('input[name=password]', TEST_PASSWORD);
   await page.click('#authSubmit');
   await page.waitForSelector('#shopView:not([hidden]) .product');
   assert.match(await page.innerText('#whoami'), /Menna UI \(customer\)/);
@@ -95,13 +99,13 @@ test('customer journey: register → shop → order → notifications → cancel
 });
 
 test('admin journey: add product → visible in shop', async () => {
-  await page.fill('input[name=email]', 'admin@shop.local');
-  await page.fill('input[name=password]', 'admin123');
+  await page.fill('input[name=email]', ADMIN_EMAIL);
+  await page.fill('input[name=password]', ADMIN_PASSWORD);
   await page.click('#authSubmit');
   await page.waitForSelector('#adminTab:not([hidden])');
   await page.click('#adminTab');
   await page.waitForSelector('#users li');
-  assert.match(await page.innerText('#users'), /admin@shop\.local/);
+  assert.ok((await page.innerText('#users')).includes(ADMIN_EMAIL));
   const pname = `UI Lamp ${Date.now()}`;
   await page.fill('#productForm input[name=name]', pname);
   await page.fill('#productForm input[name=description]', 'Added from the browser test');
@@ -118,8 +122,8 @@ test('admin journey: add product → visible in shop', async () => {
 
 test('a wrong password shows an error, no JS errors anywhere', async () => {
   await page.click('#logoutBtn');
-  await page.fill('input[name=email]', 'admin@shop.local');
-  await page.fill('input[name=password]', 'wrong-password');
+  await page.fill('input[name=email]', ADMIN_EMAIL);
+  await page.fill('input[name=password]', 'not-the-admin-password');
   await page.click('#authSubmit');
   await page.waitForSelector('.toast.error:not([hidden])');
   assert.match(await page.innerText('#toast'), /invalid email or password/);
