@@ -1,0 +1,58 @@
+name: Deploy to Kubernetes
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_sha:
+        description: Full Git commit SHA used as the GHCR image tag
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: deploy-kubernetes
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy SHA images to kind
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: production
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up kubectl
+        uses: azure/setup-kubectl@v4
+        with:
+          version: v1.32.2
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.21.0
+      - name: Install kind
+        run: |
+          curl --fail --location --silent --show-error \
+            --output /tmp/kind \
+            https://kind.sigs.k8s.io/dl/v0.27.0/kind-linux-amd64
+          chmod +x /tmp/kind
+          sudo install -m 0755 /tmp/kind /usr/local/bin/kind
+          kind version
+      - name: Deploy and verify on kind
+        env:
+          IMAGE_SHA: ${{ inputs.image_sha }}
+          GHCR_USERNAME: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./scripts/ci/deploy-kind.sh
+      - name: Print Kubernetes diagnostics on failure
+        if: failure()
+        run: |
+          kubectl --context kind-microshop-ci get pods,services,ingress,pvc,hpa,pdb,networkpolicies -A || true
+          kubectl --context kind-microshop-ci -n microshop get events --sort-by=.lastTimestamp || true
+          kubectl --context kind-microshop-ci -n microshop logs --all-containers=true --prefix=true --tail=100 -l app.kubernetes.io/name=microshop || true
+      - name: Delete ephemeral kind cluster
+        if: always()
+        run: kind delete cluster --name microshop-ci || true

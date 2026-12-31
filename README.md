@@ -32,17 +32,43 @@ Events on the `events` stream: `user.registered`, `order.created`, `order.cancel
 ## Run with Docker (recommended)
 
 ```bash
-cp .env.example .env        # change secrets for anything non-local
-docker compose up --build
+./scripts/generate-secrets.sh
+SECRET_GID="$(id -g)" docker compose up --build -d
 ```
-Open **http://localhost:8080**. Admin demo account: `admin@shop.local` / `admin123`.
+Open **http://localhost:8080**. The admin email is `admin@shop.local` by default; the generated password is stored in `.secrets/admin_password`.
 
-Only the gateway is exposed. To run the tests against the compose stack, also expose Postgres/Redis
-(e.g. a `docker-compose.override.yml` mapping `5432:5432` and `6379:6379`) then:
+The generated secret directory is group-readable (`750`/`640`) so the
+non-root Postgres and Redis users can read their mounted secret files through
+the supplementary `SECRET_GID` group. Keep that group limited to your own
+account.
+
+Only the gateway is exposed, bound to `127.0.0.1:8080` by default. Postgres,
+Redis, and the internal services stay on internal Docker networks.
+
+Verify the running stack and run the integration suite from the internal
+test-runner profile:
 
 ```bash
-./scripts/test.sh
+./scripts/verify-compose.sh
+docker compose --profile test run --rm test-runner
 ```
+
+Do not publish Postgres or Redis ports to run the tests.
+
+## Run with Kubernetes (Helm)
+
+The Helm chart in `helm/microshop` deploys two replicas of each stateless
+service, Postgres and Redis StatefulSets with persistent volumes, a
+gateway-only Ingress, autoscaling, disruption budgets, and default-deny
+NetworkPolicies. Secrets are created outside Helm from generated files and
+mounted only into the pods that need them.
+
+Validate the chart without contacting a cluster:
+
+    ./scripts/verify-helm.sh
+
+Create the restricted namespace and Secret with an explicit context, then
+install the chart as documented in `helm/microshop/README.md`.
 
 ## Run without Docker
 
@@ -82,11 +108,11 @@ Needs Node 20+, PostgreSQL 14+ binaries and `redis-server` on the PATH (run as a
 ## Project layout
 
 ```
-docker-compose.yml   infra/postgres/init.sql   .env.example
+docker-compose.yml   infra/ (Postgres/Redis)   .secrets/ (generated; ignored)
 frontend/            index.html · app.js · styles.css (vanilla JS, no build step)
 services/<name>/     package.json · Dockerfile · src/index.js · src/lib/ (copied from shared/)
 shared/lib/          log · db · redis (cache + events) · http (app, auth, errors)
-scripts/             run-local.sh · test.sh · sync-shared.sh
+scripts/             generate-secrets.sh · run-local.sh · test.sh · sync-shared.sh
 tests/               e2e.test.js · ui.test.js
 ```
 

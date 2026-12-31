@@ -1,0 +1,4 @@
+title = "Microshop gitleaks configuration"
+
+[extend]
+useDefault = true

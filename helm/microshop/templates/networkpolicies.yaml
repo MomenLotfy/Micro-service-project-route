@@ -1,0 +1,302 @@
+{{- if .Values.networkPolicy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  labels:
+    {{- include "microshop.labels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: gateway
+  labels:
+    {{- include "microshop.labels" . | nindent 4 }}
+    app.kubernetes.io/component: gateway
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "microshop.selectorLabels" (dict "Release" .Release "component" "gateway") | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicy.ingressController.namespace }}
+          podSelector:
+            matchLabels:
+              {{- toYaml .Values.networkPolicy.ingressController.podLabels | nindent 14 }}
+        - podSelector:
+            matchLabels:
+              {{- include "microshop.selectorLabels" (dict "Release" .Release "component" "test-runner") | nindent 14 }}
+      ports:
+        - protocol: TCP
+          port: 8080
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: microshop
+              app.kubernetes.io/instance: {{ .Release.Name }}
+              app.kubernetes.io/component: user-service
+      ports:
+        - protocol: TCP
+          port: 3001
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: microshop
+              app.kubernetes.io/instance: {{ .Release.Name }}
+              app.kubernetes.io/component: product-service
+      ports:
+        - protocol: TCP
+          port: 3002
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: microshop
+              app.kubernetes.io/instance: {{ .Release.Name }}
+              app.kubernetes.io/component: order-service
+      ports:
+        - protocol: TCP
+          port: 3003
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: microshop
+              app.kubernetes.io/instance: {{ .Release.Name }}
+              app.kubernetes.io/component: notification-service
+      ports:
+        - protocol: TCP
+          port: 3004
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: microshop
+              app.kubernetes.io/instance: {{ .Release.Name }}
+              app.kubernetes.io/component: redis
+      ports:
+        - protocol: TCP
+          port: 6379
+{{- range list (dict "name" "user-service" "port" 3001) (dict "name" "product-service" "port" 3002) (dict "name" "order-service" "port" 3003) (dict "name" "notification-service" "port" 3004) }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .name }}
+  labels:
+    {{- include "microshop.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ .name }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "microshop.selectorLabels" (dict "Release" $.Release "component" .name) | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: microshop
+              app.kubernetes.io/instance: {{ $.Release.Name }}
+              app.kubernetes.io/component: gateway
+        {{- if eq .name "product-service" }}
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: microshop
+              app.kubernetes.io/instance: {{ $.Release.Name }}
+              app.kubernetes.io/component: order-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: microshop
+              app.kubernetes.io/instance: {{ $.Release.Name }}
+              app.kubernetes.io/component: test-runner
+        {{- end }}
+      ports:
+        - protocol: TCP
+          port: {{ .port }}
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: microshop
+              app.kubernetes.io/instance: {{ $.Release.Name }}
+              app.kubernetes.io/component: postgres
+      ports:
+        - protocol: TCP
+          port: 5432
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: microshop
+              app.kubernetes.io/instance: {{ $.Release.Name }}
+              app.kubernetes.io/component: redis
+      ports:
+        - protocol: TCP
+          port: 6379
+    {{- if eq .name "order-service" }}
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: microshop
+              app.kubernetes.io/instance: {{ $.Release.Name }}
+              app.kubernetes.io/component: product-service
+      ports:
+        - protocol: TCP
+          port: 3002
+    {{- end }}
+{{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres
+  labels:
+    {{- include "microshop.labels" . | nindent 4 }}
+    app.kubernetes.io/component: postgres
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "microshop.selectorLabels" (dict "Release" .Release "component" "postgres") | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        {{- range list "user-service" "product-service" "order-service" "notification-service" "test-runner" }}
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: microshop
+              app.kubernetes.io/instance: {{ $.Release.Name }}
+              app.kubernetes.io/component: {{ . }}
+        {{- end }}
+      ports:
+        - protocol: TCP
+          port: 5432
+  egress: []
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: redis
+  labels:
+    {{- include "microshop.labels" . | nindent 4 }}
+    app.kubernetes.io/component: redis
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "microshop.selectorLabels" (dict "Release" .Release "component" "redis") | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        {{- range list "gateway" "user-service" "product-service" "order-service" "notification-service" "test-runner" }}
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: microshop
+              app.kubernetes.io/instance: {{ $.Release.Name }}
+              app.kubernetes.io/component: {{ . }}
+        {{- end }}
+      ports:
+        - protocol: TCP
+          port: 6379
+  egress: []
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: test-runner
+  labels:
+    {{- include "microshop.labels" . | nindent 4 }}
+    app.kubernetes.io/component: test-runner
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "microshop.selectorLabels" (dict "Release" .Release "component" "test-runner") | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: microshop
+              app.kubernetes.io/instance: {{ .Release.Name }}
+              app.kubernetes.io/component: gateway
+      ports:
+        - protocol: TCP
+          port: 8080
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: microshop
+              app.kubernetes.io/instance: {{ .Release.Name }}
+              app.kubernetes.io/component: product-service
+      ports:
+        - protocol: TCP
+          port: 3002
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: microshop
+              app.kubernetes.io/instance: {{ .Release.Name }}
+              app.kubernetes.io/component: postgres
+      ports:
+        - protocol: TCP
+          port: 5432
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: microshop
+              app.kubernetes.io/instance: {{ .Release.Name }}
+              app.kubernetes.io/component: redis
+      ports:
+        - protocol: TCP
+          port: 6379
+{{- end }}

@@ -1,0 +1,20 @@
+# Version control and local secrets must never enter a build context.
+.git
+.github
+.secrets
+.env
+.env.*
+kubeconfig
+*.kubeconfig
+
+# Dependencies are installed reproducibly inside the image.
+node_modules
+**/node_modules
+
+# Local runtime and test state.
+.local-run
+coverage
+test-results
+playwright-report
+*.log
+.DS_Store

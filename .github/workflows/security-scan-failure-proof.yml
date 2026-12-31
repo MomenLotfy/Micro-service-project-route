@@ -1,0 +1,32 @@
+name: Security scan failure proof
+
+on:
+  workflow_dispatch:
+    inputs:
+      image:
+        description: Known-vulnerable image that must fail the scan gate
+        required: true
+        default: node:14-alpine
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: Scan vulnerable image (expected to fail)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Pull vulnerable image
+        env:
+          IMAGE: ${{ inputs.image }}
+        run: docker pull "$IMAGE"
+      - name: Scan with Trivy gate
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ inputs.image }}
+          format: table
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"

@@ -1,0 +1,176 @@
+{{- range .Values.services }}
+{{- $image := index $.Values.images .imageKey }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .name }}
+  annotations:
+    ignore-check.kube-linter.io/env-var-secret: "Secret values are mounted as files; environment variables contain only file paths and requirement flags."
+  labels:
+    {{- include "microshop.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ .name }}
+spec:
+  replicas: {{ .replicas }}
+  revisionHistoryLimit: 5
+  progressDeadlineSeconds: 300
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      {{- include "microshop.selectorLabels" (dict "Release" $.Release "component" .name) | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "microshop.labels" $ | nindent 8 }}
+        app.kubernetes.io/component: {{ .name }}
+    spec:
+      serviceAccountName: {{ .name }}
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        {{- include "microshop.podSecurityContext" (dict "uid" 1000 "gid" 1000 "fsGroup" 1000) | nindent 8 }}
+      {{- with $.Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    {{- include "microshop.selectorLabels" (dict "Release" $.Release "component" .name) | nindent 20 }}
+                topologyKey: kubernetes.io/hostname
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              {{- include "microshop.selectorLabels" (dict "Release" $.Release "component" .name) | nindent 14 }}
+      containers:
+        - name: {{ .name }}
+          image: {{ include "microshop.image" $image }}
+          imagePullPolicy: {{ $.Values.global.imagePullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .port }}
+              protocol: TCP
+          env:
+            - name: PORT
+              value: {{ .port | quote }}
+            - name: LOG_LEVEL
+              value: info
+            {{- if .database }}
+            - name: REQUIRE_DATABASE_URL
+              value: "true"
+            - name: DB_HOST
+              value: postgres
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_NAME
+              value: {{ .database.name }}
+            - name: DB_USER
+              value: {{ .database.user }}
+            - name: DB_PASSWORD_FILE
+              value: /run/secrets/{{ .database.secretKey }}
+            {{- end }}
+            {{- if .redis }}
+            - name: REQUIRE_REDIS_URL
+              value: "true"
+            - name: REDIS_HOST
+              value: redis
+            - name: REDIS_PORT
+              value: "6379"
+            - name: REDIS_PASSWORD_FILE
+              value: /run/secrets/redis_password
+            {{- end }}
+            {{- if .jwt }}
+            - name: REQUIRE_JWT_SECRET
+              value: "true"
+            - name: JWT_SECRET_FILE
+              value: /run/secrets/jwt_secret
+            {{- end }}
+            {{- if .internalToken }}
+            - name: REQUIRE_INTERNAL_TOKEN
+              value: "true"
+            - name: INTERNAL_TOKEN_FILE
+              value: /run/secrets/internal_token
+            {{- end }}
+            {{- if .admin }}
+            - name: ADMIN_EMAIL
+              value: {{ $.Values.adminEmail }}
+            - name: ADMIN_PASSWORD_FILE
+              value: /run/secrets/admin_password
+            {{- end }}
+            {{- with .extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          startupProbe:
+            httpGet:
+              path: {{ .healthPath }}
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: {{ .healthPath }}
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 5
+          resources:
+            {{- toYaml $.Values.appResources | nindent 12 }}
+          securityContext:
+            {{- include "microshop.containerSecurityContext" . | nindent 12 }}
+          volumeMounts:
+            - name: secrets
+              mountPath: /run/secrets
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: secrets
+          secret:
+            secretName: {{ $.Values.secrets.existingSecret }}
+            # 288 decimal = 0440. The pod fsGroup makes the files readable
+            # only by the non-root service group.
+            defaultMode: 288
+            items:
+              {{- if .database }}
+              - key: {{ .database.secretKey }}
+                path: {{ .database.secretKey }}
+              {{- end }}
+              {{- if .redis }}
+              - key: redis_password
+                path: redis_password
+              {{- end }}
+              {{- if .jwt }}
+              - key: jwt_secret
+                path: jwt_secret
+              {{- end }}
+              {{- if .internalToken }}
+              - key: internal_token
+                path: internal_token
+              {{- end }}
+              {{- if .admin }}
+              - key: admin_password
+                path: admin_password
+              {{- end }}
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi
+{{- end }}
