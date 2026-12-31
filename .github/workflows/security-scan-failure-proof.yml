@@ -23,7 +23,7 @@ jobs:
           IMAGE: ${{ inputs.image }}
         run: docker pull "$IMAGE"
       - name: Scan with Trivy gate
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ inputs.image }}
           format: table

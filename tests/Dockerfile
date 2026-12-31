@@ -1,13 +1,12 @@
 # Build context must be the repository root.
-ARG NODE_IMAGE=node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
 
-FROM ${NODE_IMAGE} AS deps
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS deps
 WORKDIR /app/tests
 COPY tests/package.json tests/package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund \
     && npm cache clean --force
 
-FROM ${NODE_IMAGE} AS runtime
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS runtime
 ARG VCS_REF=unknown
 LABEL org.opencontainers.image.title="Microshop test runner" \
       org.opencontainers.image.description="Internal Microshop integration test runner" \

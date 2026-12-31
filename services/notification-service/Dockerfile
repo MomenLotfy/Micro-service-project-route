@@ -1,14 +1,13 @@
 # Build context must be the repository root so the shared secret-file
 # entrypoint and, for the gateway, the frontend can be copied explicitly.
-ARG NODE_IMAGE=node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
 
-FROM ${NODE_IMAGE} AS deps
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS deps
 WORKDIR /app
 COPY services/notification-service/package.json services/notification-service/package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
     && npm cache clean --force
 
-FROM ${NODE_IMAGE} AS runtime
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS runtime
 ARG VCS_REF=unknown
 LABEL org.opencontainers.image.title="Microshop notification-service" \
       org.opencontainers.image.description="Microshop notification-service service" \
