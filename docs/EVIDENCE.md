@@ -12,10 +12,10 @@ password files in screenshots.
 | --- | --- | --- |
 | Docker Compose | Local verification and GitHub Actions Compose integration job | Gateway and all four internal services healthy; admin login accepted; only gateway published; integration tests passed |
 | Kubernetes local | kind cluster with Calico, ingress-nginx, metrics-server | Five stateless services at two replicas; PostgreSQL/Redis ready; Ingress health OK; admin login accepted; Helm integration test passed; NetworkPolicy block verified; HPA metrics available |
-| CI on `main` | GitHub Actions run `53019603942` | Secret scan, hadolint, Helm/kubeconform/kube-linter, Compose integration, Trivy, and GHCR publish succeeded |
-| CodeQL on `main` | GitHub Actions run `53019603846` | JavaScript analysis succeeded |
+| CI on `main` | GitHub Actions run `53022589518` | Secret scan, hadolint, Helm/kubeconform/kube-linter, Compose integration, Trivy, and GHCR publish succeeded |
+| CodeQL on `main` | GitHub Actions run `53022589505` | JavaScript analysis succeeded |
 | Private registry | Six GHCR packages changed to Private; anonymous token checks | HTTP 401 for gateway, user, product, order, notification, and test-runner packages |
-| Kubernetes deploy from registry | GitHub Actions run `53020154529` | Private images pulled by digest with `imagePullSecret`; Ingress health OK; admin login accepted; Helm test passed; NetworkPolicy `BLOCKED_AS_EXPECTED`; `MICROSHOP_KIND_DEPLOY_OK` |
+| Kubernetes deploy from registry | GitHub Actions run `53045677449` | Private images pulled by digest with `imagePullSecret`; Ingress health OK; admin login accepted; Helm test passed; NetworkPolicy `BLOCKED_AS_EXPECTED`; `MICROSHOP_KIND_DEPLOY_OK` |
 | Vulnerable-image gate | GitHub Actions run `53021338752` | Expected failure: Trivy found fixable HIGH/CRITICAL vulnerabilities and exited non-zero |
 
 ## 2. Requirement matrix
@@ -69,7 +69,7 @@ password files in screenshots.
 | Build five images | Five service images plus test runner | Matrix build/scan jobs pass |
 | Scan and fail on fixable HIGH/CRITICAL | Trivy gate with exit code 1 | Current images pass; vulnerable proof image fails |
 | Push only after scan passes | Publish job depends on all gates | PR publish is skipped; main publish succeeds after gates |
-| Deploy to Kubernetes | Manual deploy workflow | Run `53020154529` succeeds |
+| Deploy to Kubernetes | Manual deploy workflow | Run `53045677449` succeeds |
 | GitHub Secrets, nothing hardcoded | `GITHUB_TOKEN` for GHCR; ephemeral generated app secrets in deploy | Workflow inspection and successful runs |
 
 ### Part F — Security tooling
@@ -99,8 +99,8 @@ Capture these without secret values:
 
 1. `docker compose ps` showing healthy containers and only gateway published.
 2. `GET /api/health` showing `status: ok` and every service `up`.
-3. GitHub Actions CI run `53019603942` showing all jobs successful.
-4. GitHub Actions deploy run `53020154529` showing
+3. GitHub Actions CI run `53022589518` showing all jobs successful.
+4. GitHub Actions deploy run `53045677449` showing
    `MICROSHOP_KIND_DEPLOY_OK`.
 5. GHCR package pages showing Private visibility and SHA tags.
 6. Trivy results for a current image and the expected failure in run
