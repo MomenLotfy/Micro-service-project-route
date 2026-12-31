@@ -101,9 +101,19 @@ helm upgrade --install microshop ./helm/microshop \
 kubectl --context "$CONTEXT" -n "$NAMESPACE" get pods,services,ingress,pvc,hpa,pdb,networkpolicies -o wide
 
 echo "Checking Ingress health"
-curl --fail --silent --show-error \
-  --header 'Host: microshop.local' \
-  http://127.0.0.1:18080/api/health >/tmp/microshop-ci-health.json
+for attempt in $(seq 1 24); do
+  if curl --fail --silent --show-error \
+    --header 'Host: microshop.local' \
+    http://127.0.0.1:18080/api/health >/tmp/microshop-ci-health.json; then
+    break
+  fi
+  if [ "$attempt" = 24 ]; then
+    echo "Ingress health did not become ready" >&2
+    exit 1
+  fi
+  echo "Ingress not ready yet; retrying in 5 seconds"
+  sleep 5
+done
 cat /tmp/microshop-ci-health.json
 python3 - <<'PY'
 import json
@@ -188,8 +198,19 @@ test "$result" = "BLOCKED_AS_EXPECTED"
 kubectl --context "$CONTEXT" -n "$NAMESPACE" delete pod network-policy-check --wait=true
 
 echo "Checking HPA metrics"
+for attempt in $(seq 1 24); do
+  if kubectl --context "$CONTEXT" -n "$NAMESPACE" top pods >/tmp/microshop-ci-top-pods.txt 2>/dev/null; then
+    break
+  fi
+  if [ "$attempt" = 24 ]; then
+    echo "Pod metrics did not become available" >&2
+    exit 1
+  fi
+  echo "Metrics not ready yet; retrying in 5 seconds"
+  sleep 5
+done
 kubectl --context "$CONTEXT" -n "$NAMESPACE" get hpa
-kubectl --context "$CONTEXT" -n "$NAMESPACE" top pods
+cat /tmp/microshop-ci-top-pods.txt
 kubectl --context "$CONTEXT" top nodes
 
 echo "MICROSHOP_KIND_DEPLOY_OK"
