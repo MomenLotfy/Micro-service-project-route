@@ -55,6 +55,21 @@ docker compose --profile test run --rm test-runner
 
 Do not publish Postgres or Redis ports to run the tests.
 
+## Run with Kubernetes (Helm)
+
+The Helm chart in `helm/microshop` deploys two replicas of each stateless
+service, Postgres and Redis StatefulSets with persistent volumes, a
+gateway-only Ingress, autoscaling, disruption budgets, and default-deny
+NetworkPolicies. Secrets are created outside Helm from generated files and
+mounted only into the pods that need them.
+
+Validate the chart without contacting a cluster:
+
+    ./scripts/verify-helm.sh
+
+Create the restricted namespace and Secret with an explicit context, then
+install the chart as documented in `helm/microshop/README.md`.
+
 ## Run without Docker
 
 Needs Node 20+, PostgreSQL 14+ binaries and `redis-server` on the PATH (run as a non-root user):

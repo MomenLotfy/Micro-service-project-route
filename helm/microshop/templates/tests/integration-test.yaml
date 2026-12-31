@@ -1,0 +1,87 @@
+{{- if .Values.tests.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-integration-test
+  labels:
+    {{- include "microshop.labels" . | nindent 4 }}
+    app.kubernetes.io/component: test-runner
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 300
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        {{- include "microshop.labels" . | nindent 8 }}
+        app.kubernetes.io/component: test-runner
+    spec:
+      serviceAccountName: test-runner
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      securityContext:
+        {{- include "microshop.podSecurityContext" (dict "uid" 1000 "gid" 1000 "fsGroup" 1000) | nindent 8 }}
+      {{- with .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: test-runner
+          image: {{ include "microshop.image" .Values.images.testRunner }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          env:
+            - name: GATEWAY_URL
+              value: http://gateway
+            - name: PRODUCT_DIRECT_URL
+              value: http://product-service:3002
+            - name: REDIS_HOST
+              value: redis
+            - name: REDIS_PORT
+              value: "6379"
+            - name: REDIS_PASSWORD_FILE
+              value: /run/secrets/redis_password
+            - name: POSTGRES_HOST
+              value: postgres
+            - name: POSTGRES_PORT
+              value: "5432"
+            - name: POSTGRES_ADMIN_PASSWORD_FILE
+              value: /run/secrets/postgres_admin_password
+            - name: ADMIN_EMAIL
+              value: {{ .Values.adminEmail }}
+            - name: ADMIN_PASSWORD_FILE
+              value: /run/secrets/admin_password
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          securityContext:
+            {{- include "microshop.containerSecurityContext" . | nindent 12 }}
+          volumeMounts:
+            - name: secrets
+              mountPath: /run/secrets
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: secrets
+          secret:
+            secretName: {{ .Values.secrets.existingSecret }}
+            defaultMode: 288
+            items:
+              - key: redis_password
+                path: redis_password
+              - key: postgres_admin_password
+                path: postgres_admin_password
+              - key: admin_password
+                path: admin_password
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi
+{{- end }}

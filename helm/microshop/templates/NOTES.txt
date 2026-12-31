@@ -1,0 +1,9 @@
+Microshop was installed in namespace {{ .Release.Namespace }}.
+
+Only the gateway is exposed through Ingress. Internal services, Postgres,
+and Redis remain ClusterIP-only and are protected by NetworkPolicies.
+
+For a local cluster without a reachable Ingress address, use:
+  kubectl --namespace {{ .Release.Namespace }} port-forward service/gateway 8080:http
+
+Then open http://127.0.0.1:8080 and check http://127.0.0.1:8080/api/health.

@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init
+  labels:
+    {{- include "microshop.labels" . | nindent 4 }}
+    app.kubernetes.io/component: postgres
+data:
+  01-create-service-databases.sh: |
+{{ .Files.Get "files/postgres-init.sh" | indent 4 }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: redis-entrypoint
+  labels:
+    {{- include "microshop.labels" . | nindent 4 }}
+    app.kubernetes.io/component: redis
+data:
+  entrypoint.sh: |
+{{ .Files.Get "files/redis-entrypoint.sh" | indent 4 }}

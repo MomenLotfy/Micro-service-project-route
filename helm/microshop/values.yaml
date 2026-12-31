@@ -1,0 +1,182 @@
+# Default values target a local cluster with images loaded as microshop/*:local.
+# For a registry deployment, override each repository and set digest to the
+# immutable digest returned by the registry. A digest takes precedence over tag.
+
+global:
+  imagePullPolicy: IfNotPresent
+  imagePullSecrets: []
+
+adminEmail: admin@shop.local
+
+secrets:
+  # Created outside Helm from generated files or by an external-secrets
+  # controller. The chart never renders secret values.
+  existingSecret: microshop-secrets
+
+images:
+  gateway:
+    repository: microshop/gateway
+    tag: local
+    digest: ""
+  userService:
+    repository: microshop/user-service
+    tag: local
+    digest: ""
+  productService:
+    repository: microshop/product-service
+    tag: local
+    digest: ""
+  orderService:
+    repository: microshop/order-service
+    tag: local
+    digest: ""
+  notificationService:
+    repository: microshop/notification-service
+    tag: local
+    digest: ""
+  testRunner:
+    repository: microshop/test-runner
+    tag: local
+    digest: ""
+  postgres:
+    repository: postgres
+    tag: 16-alpine
+    digest: sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+  redis:
+    repository: redis
+    tag: 7-alpine
+    digest: sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+
+services:
+  - name: gateway
+    imageKey: gateway
+    port: 8080
+    servicePort: 80
+    replicas: 2
+    healthPath: /api/health
+    redis: true
+    jwt: true
+    internalToken: true
+    extraEnv:
+      - name: USER_SERVICE_URL
+        value: http://user-service:3001
+      - name: PRODUCT_SERVICE_URL
+        value: http://product-service:3002
+      - name: ORDER_SERVICE_URL
+        value: http://order-service:3003
+      - name: NOTIFICATION_SERVICE_URL
+        value: http://notification-service:3004
+  - name: user-service
+    imageKey: userService
+    port: 3001
+    servicePort: 3001
+    replicas: 2
+    healthPath: /health
+    database:
+      name: users_db
+      user: user_service
+      secretKey: user_db_password
+    redis: true
+    jwt: true
+    internalToken: true
+    admin: true
+  - name: product-service
+    imageKey: productService
+    port: 3002
+    servicePort: 3002
+    replicas: 2
+    healthPath: /health
+    database:
+      name: products_db
+      user: product_service
+      secretKey: product_db_password
+    redis: true
+    internalToken: true
+  - name: order-service
+    imageKey: orderService
+    port: 3003
+    servicePort: 3003
+    replicas: 2
+    healthPath: /health
+    database:
+      name: orders_db
+      user: order_service
+      secretKey: order_db_password
+    redis: true
+    internalToken: true
+    extraEnv:
+      - name: PRODUCT_SERVICE_URL
+        value: http://product-service:3002
+  - name: notification-service
+    imageKey: notificationService
+    port: 3004
+    servicePort: 3004
+    replicas: 2
+    healthPath: /health
+    database:
+      name: notifications_db
+      user: notification_service
+      secretKey: notification_db_password
+    redis: true
+    internalToken: true
+
+appResources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+postgres:
+  replicas: 1
+  storage: 1Gi
+  storageClassName: ""
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+redis:
+  replicas: 1
+  storage: 512Mi
+  storageClassName: ""
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 384Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 70
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+ingress:
+  enabled: true
+  className: nginx
+  host: microshop.local
+  annotations: {}
+  tls:
+    enabled: false
+    secretName: microshop-tls
+
+networkPolicy:
+  enabled: true
+  ingressController:
+    namespace: ingress-nginx
+    podLabels:
+      app.kubernetes.io/component: controller
+
+tests:
+  enabled: true
