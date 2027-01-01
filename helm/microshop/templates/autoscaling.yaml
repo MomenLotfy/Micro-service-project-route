@@ -24,7 +24,7 @@ spec:
           averageUtilization: {{ $.Values.autoscaling.targetCPUUtilizationPercentage }}
   behavior:
     scaleUp:
-      stabilizationWindowSeconds: 120
+      stabilizationWindowSeconds: 0
       policies:
         - type: Pods
           value: 1

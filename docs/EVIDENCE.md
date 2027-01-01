@@ -90,8 +90,10 @@ password files in screenshots.
 | Cosign signing and SBOM | Implemented for published digests; SPDX SBOM artifacts and attestations produced |
 | Helm chart | Implemented and verified |
 | Horizontal Pod Autoscaler | Implemented for five stateless services; metrics verified |
-| TLS on Ingress and registry | Ingress TLS is chart-supported with an environment-provided certificate; GHCR is HTTPS. A real Ingress certificate was not issued in the local proof |
-| Prometheus/Grafana monitoring | Optional PrometheusRule starter file provided; Prometheus/Grafana were not operated in the resource-constrained local proof |
+| TLS on Ingress and registry | Local CA certificate issued for `microshop.local`; HTTPS health verified with CA validation, HTTP returns 308, and GHCR is HTTPS. Production still requires a publicly trusted certificate |
+| Prometheus/Grafana monitoring | Lightweight Prometheus, Grafana, blackbox exporter, and kube-state-metrics operated locally; all four Prometheus targets were up, gateway probe_success was 1, five alert rules loaded, and the Microshop Overview dashboard was provisioned |
+| SRE load and resilience drills | k6 completed 664 requests with 0% failures, p95 996 ms, and gateway HPA scaling from 2 to 4 replicas; pod deletion and rolling restart caused no failed health checks; forward rollout and rollback each completed in 81 seconds |
+| FinOps resource governance | ResourceQuota and LimitRange applied to application and monitoring namespaces; cost-allocation labels added; memory requests right-sized from measured use; image, CI, registry-retention, and unit-economics model documented |
 
 ## 3. Screenshot and log checklist
 
@@ -99,7 +101,7 @@ Capture these without secret values:
 
 1. `docker compose ps` showing healthy containers and only gateway published.
 2. `GET /api/health` showing `status: ok` and every service `up`.
-3. GitHub Actions CI run `53022589518` showing all jobs successful.
+3. GitHub Actions CI run `53047973432` showing all jobs successful.
 4. GitHub Actions deploy run `53045677449` showing
    `MICROSHOP_KIND_DEPLOY_OK`.
 5. GHCR package pages showing Private visibility and SHA tags.
@@ -115,8 +117,8 @@ in text form. Review it before sharing.
 ## 4. Honest limitations
 
 - PostgreSQL and Redis are single-replica in the supplied topology.
-- Ingress TLS requires a certificate from the target environment.
-- Prometheus/Grafana monitoring is optional and was not operated locally.
+- Local Ingress TLS uses a local CA; production requires a publicly trusted certificate and automated renewal.
+- Local monitoring has seven-day Prometheus retention and no Alertmanager notification receiver; production needs external alert routing and long-term storage.
 - Compose omits `no-new-privileges` for the documented Snap Docker/AppArmor
   compatibility reason; Kubernetes disables privilege escalation directly.
 - The original upstream commit contained development credential placeholders.

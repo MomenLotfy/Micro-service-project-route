@@ -1,0 +1,30 @@
+{{- $governance := .Values.resourceGovernance | default dict }}
+{{- if $governance.enabled }}
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: microshop
+  labels:
+    {{- include "microshop.labels" . | nindent 4 }}
+spec:
+  hard:
+    {{- toYaml $governance.quota | nindent 4 }}
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: microshop
+  labels:
+    {{- include "microshop.labels" . | nindent 4 }}
+spec:
+  limits:
+    - type: Container
+      default:
+        {{- toYaml $governance.limitRange.default | nindent 8 }}
+      defaultRequest:
+        {{- toYaml $governance.limitRange.defaultRequest | nindent 8 }}
+      max:
+        {{- toYaml $governance.limitRange.max | nindent 8 }}
+      min:
+        {{- toYaml $governance.limitRange.min | nindent 8 }}
+{{- end }}
