@@ -131,7 +131,7 @@ spec:
     - metadata:
         name: data
         labels:
-          {{- include "microshop.labels" . | nindent 10 }}
+          {{- include "microshop.stableLabels" . | nindent 10 }}
           app.kubernetes.io/component: postgres
       spec:
         accessModes:
@@ -246,7 +246,7 @@ spec:
     - metadata:
         name: data
         labels:
-          {{- include "microshop.labels" . | nindent 10 }}
+          {{- include "microshop.stableLabels" . | nindent 10 }}
           app.kubernetes.io/component: redis
       spec:
         accessModes:

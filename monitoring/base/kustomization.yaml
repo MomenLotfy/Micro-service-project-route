@@ -8,3 +8,4 @@ resources:
   - kube-state-metrics.yaml
   - grafana.yaml
   - network-policies.yaml
+  - resource-governance.yaml

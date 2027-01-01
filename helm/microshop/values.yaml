@@ -3,6 +3,8 @@
 # immutable digest returned by the registry. A digest takes precedence over tag.
 
 global:
+  environment: local
+  costCenter: microshop
   imagePullPolicy: IfNotPresent
   imagePullSecrets: []
 
@@ -123,7 +125,7 @@ services:
 appResources:
   requests:
     cpu: 100m
-    memory: 64Mi
+    memory: 48Mi
   limits:
     cpu: 500m
     memory: 256Mi
@@ -151,6 +153,34 @@ redis:
     limits:
       cpu: 500m
       memory: 384Mi
+
+
+resourceGovernance:
+  enabled: true
+  quota:
+    pods: "32"
+    requests.cpu: "3"
+    requests.memory: 2Gi
+    limits.cpu: "10"
+    limits.memory: 5Gi
+    persistentvolumeclaims: "4"
+    requests.storage: 2Gi
+    services: "10"
+    configmaps: "20"
+    secrets: "20"
+  limitRange:
+    default:
+      cpu: 500m
+      memory: 256Mi
+    defaultRequest:
+      cpu: 100m
+      memory: 48Mi
+    max:
+      cpu: "1"
+      memory: 1Gi
+    min:
+      cpu: 10m
+      memory: 16Mi
 
 autoscaling:
   enabled: true
