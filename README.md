@@ -114,6 +114,7 @@ Needs Node 20+, PostgreSQL 14+ binaries and `redis-server` on the PATH (run as a
 - [TLS and monitoring](docs/MONITORING_AND_TLS.md)
 - [SRE operating model](docs/SRE.md)
 - [FinOps operating model](docs/FINOPS.md)
+- [NetOps operating model](docs/NETOPS.md)
 
 ## Project layout
 

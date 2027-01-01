@@ -94,6 +94,7 @@ password files in screenshots.
 | Prometheus/Grafana monitoring | Lightweight Prometheus, Grafana, blackbox exporter, and kube-state-metrics operated locally; all four Prometheus targets were up, gateway probe_success was 1, five alert rules loaded, and the Microshop Overview dashboard was provisioned |
 | SRE load and resilience drills | k6 completed 664 requests with 0% failures, p95 996 ms, and gateway HPA scaling from 2 to 4 replicas; pod deletion and rolling restart caused no failed health checks; forward rollout and rollback each completed in 81 seconds |
 | FinOps resource governance | ResourceQuota and LimitRange applied to application and monitoring namespaces; cost-allocation labels added; memory requests right-sized from measured use; image, CI, registry-retention, and unit-economics model documented |
+| NetOps verification and observability | Flow matrix and incident triage documented; blackbox probes cover all five service health endpoints; CoreDNS metrics and network alerts added; Microshop Network Grafana dashboard provisioned; allowed and unauthorized network flows verified with `NETOPS_VERIFY_OK` |
 
 ## 3. Screenshot and log checklist
 

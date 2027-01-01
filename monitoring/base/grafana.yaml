@@ -38,12 +38,32 @@ data:
       "version": 1,
       "refresh": "15s",
       "panels": [
-        {"id":1,"type":"stat","title":"Gateway health","gridPos":{"x":0,"y":0,"w":6,"h":4},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"probe_success{job=\"blackbox-microshop-gateway\"}","refId":"A"}],"fieldConfig":{"defaults":{"mappings":[{"type":"value","options":{"0":{"text":"DOWN","color":"red"},"1":{"text":"UP","color":"green"}}}]}}},
-        {"id":2,"type":"stat","title":"Health probe duration","gridPos":{"x":6,"y":0,"w":6,"h":4},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"probe_duration_seconds{job=\"blackbox-microshop-gateway\"}","refId":"A"}],"fieldConfig":{"defaults":{"unit":"s"}}},
+        {"id":1,"type":"stat","title":"Gateway health","gridPos":{"x":0,"y":0,"w":6,"h":4},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"probe_success{job=\"blackbox-microshop-services\",instance=\"http://gateway.microshop.svc.cluster.local/api/health\"}","refId":"A"}],"fieldConfig":{"defaults":{"mappings":[{"type":"value","options":{"0":{"text":"DOWN","color":"red"},"1":{"text":"UP","color":"green"}}}]}}},
+        {"id":2,"type":"stat","title":"Health probe duration","gridPos":{"x":6,"y":0,"w":6,"h":4},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"probe_duration_seconds{job=\"blackbox-microshop-services\",instance=\"http://gateway.microshop.svc.cluster.local/api/health\"}","refId":"A"}],"fieldConfig":{"defaults":{"unit":"s"}}},
         {"id":3,"type":"stat","title":"Available app replicas","gridPos":{"x":12,"y":0,"w":6,"h":4},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"sum(kube_deployment_status_replicas_available{namespace=\"microshop\"})","refId":"A"}]},
         {"id":4,"type":"stat","title":"Container restarts (15m)","gridPos":{"x":18,"y":0,"w":6,"h":4},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"sum(increase(kube_pod_container_status_restarts_total{namespace=\"microshop\"}[15m]))","refId":"A"}]},
-        {"id":5,"type":"timeseries","title":"Gateway probe success","gridPos":{"x":0,"y":4,"w":12,"h":8},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"probe_success{job=\"blackbox-microshop-gateway\"}","refId":"A"}]},
-        {"id":6,"type":"timeseries","title":"Health probe duration","gridPos":{"x":12,"y":4,"w":12,"h":8},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"probe_duration_seconds{job=\"blackbox-microshop-gateway\"}","refId":"A"}],"fieldConfig":{"defaults":{"unit":"s"}}},
+        {"id":5,"type":"timeseries","title":"Gateway probe success","gridPos":{"x":0,"y":4,"w":12,"h":8},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"probe_success{job=\"blackbox-microshop-services\",instance=\"http://gateway.microshop.svc.cluster.local/api/health\"}","refId":"A"}]},
+        {"id":6,"type":"timeseries","title":"Health probe duration","gridPos":{"x":12,"y":4,"w":12,"h":8},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"probe_duration_seconds{job=\"blackbox-microshop-services\",instance=\"http://gateway.microshop.svc.cluster.local/api/health\"}","refId":"A"}],"fieldConfig":{"defaults":{"unit":"s"}}},
+        {"id":7,"type":"timeseries","title":"Deployment available replicas","gridPos":{"x":0,"y":12,"w":12,"h":8},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"kube_deployment_status_replicas_available{namespace=\"microshop\"}","legendFormat":"{{deployment}}","refId":"A"}]},
+        {"id":8,"type":"timeseries","title":"HPA current replicas","gridPos":{"x":12,"y":12,"w":12,"h":8},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"kube_horizontalpodautoscaler_status_current_replicas{namespace=\"microshop\"}","legendFormat":"{{horizontalpodautoscaler}}","refId":"A"}]}
+      ]
+    }
+  microshop-network.json: |
+    {
+      "uid": "microshop-network",
+      "title": "Microshop Network",
+      "tags": ["microshop", "netops"],
+      "timezone": "browser",
+      "schemaVersion": 39,
+      "version": 1,
+      "refresh": "15s",
+      "panels": [
+        {"id":1,"type":"stat","title":"Healthy service probes","gridPos":{"x":0,"y":0,"w":6,"h":4},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"sum(probe_success{job=\"blackbox-microshop-services\"})","refId":"A"}]},
+        {"id":2,"type":"stat","title":"CoreDNS metrics","gridPos":{"x":6,"y":0,"w":6,"h":4},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"up{job=\"coredns\"}","refId":"A"}],"fieldConfig":{"defaults":{"mappings":[{"type":"value","options":{"0":{"text":"DOWN","color":"red"},"1":{"text":"UP","color":"green"}}}]}}},
+        {"id":3,"type":"stat","title":"Available app replicas","gridPos":{"x":12,"y":0,"w":6,"h":4},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"sum(kube_deployment_status_replicas_available{namespace=\"microshop\"})","refId":"A"}]},
+        {"id":4,"type":"stat","title":"Monitoring targets up","gridPos":{"x":18,"y":0,"w":6,"h":4},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"sum(up)","refId":"A"}]},
+        {"id":5,"type":"timeseries","title":"Service probe success","gridPos":{"x":0,"y":4,"w":12,"h":8},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"probe_success{job=\"blackbox-microshop-services\"}","legendFormat":"{{instance}}","refId":"A"}]},
+        {"id":6,"type":"timeseries","title":"Service probe duration","gridPos":{"x":12,"y":4,"w":12,"h":8},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"probe_duration_seconds{job=\"blackbox-microshop-services\"}","legendFormat":"{{instance}}","refId":"A"}],"fieldConfig":{"defaults":{"unit":"s"}}},
         {"id":7,"type":"timeseries","title":"Deployment available replicas","gridPos":{"x":0,"y":12,"w":12,"h":8},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"kube_deployment_status_replicas_available{namespace=\"microshop\"}","legendFormat":"{{deployment}}","refId":"A"}]},
         {"id":8,"type":"timeseries","title":"HPA current replicas","gridPos":{"x":12,"y":12,"w":12,"h":8},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"kube_horizontalpodautoscaler_status_current_replicas{namespace=\"microshop\"}","legendFormat":"{{horizontalpodautoscaler}}","refId":"A"}]}
       ]

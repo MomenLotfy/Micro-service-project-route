@@ -25,12 +25,20 @@ data:
       - job_name: grafana
         static_configs:
           - targets: [grafana.microshop-monitoring.svc.cluster.local:3000]
-      - job_name: blackbox-microshop-gateway
+      - job_name: coredns
+        static_configs:
+          - targets: [kube-dns.kube-system.svc.cluster.local:9153]
+      - job_name: blackbox-microshop-services
         metrics_path: /probe
         params:
           module: [http_2xx]
         static_configs:
-          - targets: [http://gateway.microshop.svc.cluster.local/api/health]
+          - targets:
+              - http://gateway.microshop.svc.cluster.local/api/health
+              - http://user-service.microshop.svc.cluster.local:3001/health
+              - http://product-service.microshop.svc.cluster.local:3002/health
+              - http://order-service.microshop.svc.cluster.local:3003/health
+              - http://notification-service.microshop.svc.cluster.local:3004/health
         relabel_configs:
           - source_labels: [__address__]
             target_label: __param_target
@@ -42,22 +50,30 @@ data:
     groups:
       - name: microshop.availability
         rules:
-          - alert: MicroshopGatewayHealthDown
-            expr: probe_success{job="blackbox-microshop-gateway"} == 0
+          - alert: MicroshopServiceHealthDown
+            expr: probe_success{job="blackbox-microshop-services"} == 0
             for: 2m
             labels:
               severity: critical
             annotations:
-              summary: Microshop gateway health check is failing
-              description: The blackbox health probe for the Microshop gateway has failed for two minutes.
-          - alert: MicroshopGatewayHealthSlow
-            expr: probe_duration_seconds{job="blackbox-microshop-gateway"} > 2
+              summary: Microshop service health check is failing
+              description: A blackbox health probe has failed for two minutes. Check the instance label for the affected service.
+          - alert: MicroshopServiceHealthSlow
+            expr: probe_duration_seconds{job="blackbox-microshop-services"} > 2
             for: 5m
             labels:
               severity: warning
             annotations:
-              summary: Microshop gateway health check is slow
-              description: The gateway health probe has taken more than two seconds for five minutes.
+              summary: Microshop service health check is slow
+              description: A service health probe has taken more than two seconds for five minutes. Check the instance label for the affected service.
+          - alert: MicroshopCoreDnsMetricsDown
+            expr: up{job="coredns"} == 0
+            for: 2m
+            labels:
+              severity: warning
+            annotations:
+              summary: CoreDNS metrics are unavailable
+              description: Prometheus cannot scrape CoreDNS metrics. Check CoreDNS pods, Service endpoints, and NetworkPolicies.
           - alert: MicroshopPodRestarting
             expr: increase(kube_pod_container_status_restarts_total{namespace="microshop"}[15m]) > 3
             for: 5m

@@ -69,6 +69,16 @@ spec:
       ports:
         - protocol: TCP
           port: 3000
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: TCP
+          port: 9153
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -100,6 +110,50 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: microshop
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: microshop
+              app.kubernetes.io/component: user-service
+      ports:
+        - protocol: TCP
+          port: 3001
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: microshop
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: microshop
+              app.kubernetes.io/component: product-service
+      ports:
+        - protocol: TCP
+          port: 3002
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: microshop
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: microshop
+              app.kubernetes.io/component: order-service
+      ports:
+        - protocol: TCP
+          port: 3003
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: microshop
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: microshop
+              app.kubernetes.io/component: notification-service
+      ports:
+        - protocol: TCP
+          port: 3004
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -159,7 +213,7 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: allow-blackbox-health-probe
+  name: allow-blackbox-gateway-health-probe
   namespace: microshop
 spec:
   podSelector:
@@ -179,3 +233,99 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-blackbox-user-service-health-probe
+  namespace: microshop
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: microshop
+      app.kubernetes.io/component: user-service
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: microshop-monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: microshop
+              app.kubernetes.io/component: blackbox-exporter
+      ports:
+        - protocol: TCP
+          port: 3001
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-blackbox-product-service-health-probe
+  namespace: microshop
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: microshop
+      app.kubernetes.io/component: product-service
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: microshop-monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: microshop
+              app.kubernetes.io/component: blackbox-exporter
+      ports:
+        - protocol: TCP
+          port: 3002
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-blackbox-order-service-health-probe
+  namespace: microshop
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: microshop
+      app.kubernetes.io/component: order-service
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: microshop-monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: microshop
+              app.kubernetes.io/component: blackbox-exporter
+      ports:
+        - protocol: TCP
+          port: 3003
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-blackbox-notification-service-health-probe
+  namespace: microshop
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: microshop
+      app.kubernetes.io/component: notification-service
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: microshop-monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: microshop
+              app.kubernetes.io/component: blackbox-exporter
+      ports:
+        - protocol: TCP
+          port: 3004
