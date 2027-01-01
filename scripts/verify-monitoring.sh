@@ -27,7 +27,7 @@ expected = {
     "PersistentVolumeClaim": 2,
     "Deployment": 4,
     "Service": 4,
-    "NetworkPolicy": 7,
+    "NetworkPolicy": 11,
 }
 for kind, count in expected.items():
     if kinds[kind] != count:
@@ -57,8 +57,11 @@ grafana_config = next(
     if doc["kind"] == "ConfigMap" and doc["metadata"]["name"] == "grafana-provisioning"
 )
 dashboard = json.loads(grafana_config["data"]["microshop-overview.json"])
+network_dashboard = json.loads(grafana_config["data"]["microshop-network.json"])
 if dashboard["uid"] != "microshop-overview" or len(dashboard["panels"]) != 8:
-    raise SystemExit("Grafana dashboard provisioning is incomplete")
+    raise SystemExit("Grafana overview dashboard provisioning is incomplete")
+if network_dashboard["uid"] != "microshop-network" or len(network_dashboard["panels"]) != 8:
+    raise SystemExit("Grafana network dashboard provisioning is incomplete")
 
 print("Rendered monitoring objects:", dict(sorted(kinds.items())))
 print("MONITORING_VERIFY_OK")
