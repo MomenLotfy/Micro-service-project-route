@@ -8,8 +8,8 @@ or private keys in any screenshot.
 
 | # | File name | Capture | What must be visible |
 |---|---|---|---|
-| 01 | `01-ci-main-success.png` | [Latest CI run 53090490141](https://github.com/MomenLotfy/Micro-service-project-route/actions/runs/53090490141) | Successful workflow, `main`, and the successful validation, scan, integration, and publish jobs |
-| 02 | `02-codeql-main-success.png` | [Latest CodeQL run 53090490165](https://github.com/MomenLotfy/Micro-service-project-route/actions/runs/53090490165) | Successful CodeQL workflow on `main` |
+| 01 | `01-ci-main-success.png` | [Latest CI run 53305687708](https://github.com/MomenLotfy/Micro-service-project-route/actions/runs/53305687708) | Successful workflow, `main`, and the successful validation, scan, integration, and publish jobs |
+| 02 | `02-codeql-main-success.png` | [Latest CodeQL run 53305687657](https://github.com/MomenLotfy/Micro-service-project-route/actions/runs/53305687657) | Successful CodeQL workflow on `main` |
 | 03 | `03-kubernetes-deploy-success.png` | [Deployment run 53081622366](https://github.com/MomenLotfy/Micro-service-project-route/actions/runs/53081622366) | Successful deployment and `MICROSHOP_KIND_DEPLOY_OK` in the log |
 | 04 | `04-trivy-vulnerable-image-failure.png` | [Security-gate proof run 53021338752](https://github.com/MomenLotfy/Micro-service-project-route/actions/runs/53021338752) | Expected failure caused by fixable HIGH/CRITICAL vulnerabilities |
 | 05 | `05-ghcr-private-packages.png` | [GitHub Packages](https://github.com/MomenLotfy?tab=packages) | All six `microshop-*` packages marked **Private** |
@@ -21,6 +21,7 @@ or private keys in any screenshot.
 | 11 | `11-finops-report.png` | `./scripts/finops-report.sh` and the namespace quotas | ResourceQuota, LimitRange, requests, and cost-governance output |
 | 12 | `12-netops-verify.png` | `./scripts/netops-verify.sh` | Allowed flows, blocked unauthorized flows, and final `NETOPS_VERIFY_OK` |
 | 13 | `13-grafana-network-prometheus.png` | Grafana **Microshop Network** and Prometheus targets | Five service probes UP, CoreDNS UP, and network dashboard panels |
+| 14 | `14-prometheus-targets.png` | Prometheus **Targets** page | All active targets UP, including the five service probes and CoreDNS |
 
 ## Local capture commands
 
@@ -76,3 +77,61 @@ Submit all of the following:
 
 Before submitting, revoke any temporary registry token that is no longer
 needed and check every screenshot for secrets.
+
+## Screenshot gallery
+
+### CI on main
+
+![CI on main](01-ci-main-success.png)
+
+### CodeQL on main
+
+![CodeQL on main](02-codeql-main-success.png)
+
+### Kubernetes deployment
+
+![Kubernetes deployment](03-kubernetes-deploy-success.png)
+
+### Trivy security gate
+
+![Trivy security gate](04-trivy-vulnerable-image-failure.png)
+
+### Private GHCR packages
+
+![Private GHCR packages](05-ghcr-private-packages.png)
+
+### Gateway SHA tag
+
+![Gateway SHA tag](06-ghcr-gateway-sha-tag.png)
+
+### GitHub Security
+
+![GitHub Security](07-github-security.png)
+
+### Kubernetes resources and health
+
+![Kubernetes resources and health](08-kubernetes-resources-health.png)
+
+### Grafana Overview
+
+![Grafana Overview](09-prometheus-grafana-overview.png)
+
+### SRE drill results
+
+![SRE drill results](10-sre-drills.png)
+
+### FinOps report
+
+![FinOps report](11-finops-report.png)
+
+### NetOps verification
+
+![NetOps verification](12-netops-verify.png)
+
+### Grafana Network dashboard
+
+![Grafana Network dashboard](13-grafana-network-prometheus.png)
+
+### Prometheus targets
+
+![Prometheus targets](14-prometheus-targets.png)
