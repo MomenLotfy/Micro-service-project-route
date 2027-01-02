@@ -185,6 +185,10 @@ spec:
               mountPath: /var/lib/grafana/dashboards/microshop-overview.json
               subPath: microshop-overview.json
               readOnly: true
+            - name: dashboard
+              mountPath: /var/lib/grafana/dashboards/microshop-network.json
+              subPath: microshop-network.json
+              readOnly: true
             - name: tmp
               mountPath: /tmp
             - name: logs
